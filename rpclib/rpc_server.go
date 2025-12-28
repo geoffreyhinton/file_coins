@@ -2,11 +2,11 @@
 package rpclib
 
 import (
-	"bytes"           // For creating byte readers from parameter data
-	"encoding/json"   // For JSON marshaling/unmarshaling of requests/responses
-	"fmt"             // For string formatting and error messages
-	"net/http"        // For HTTP server functionality
-	"reflect"         // For runtime reflection to dynamically call methods
+	"bytes"         // For creating byte readers from parameter data
+	"encoding/json" // For JSON marshaling/unmarshaling of requests/responses
+	"fmt"           // For string formatting and error messages
+	"net/http"      // For HTTP server functionality
+	"reflect"       // For runtime reflection to dynamically call methods
 )
 
 // Standard JSON-RPC 2.0 error codes
@@ -65,10 +65,10 @@ func (p *param) MarshalJSON() ([]byte, error) {
 
 // request represents a JSON-RPC 2.0 request structure
 type request struct {
-	Jsonrpc string  `json:"jsonrpc"`       // Must be "2.0" for JSON-RPC 2.0
-	ID      *int64  `json:"id,omitempty"`  // Request ID (null for notifications)
-	Method  string  `json:"method"`        // Method name to call
-	Params  []param `json:"params"`        // Array of parameters
+	Jsonrpc string  `json:"jsonrpc"`      // Must be "2.0" for JSON-RPC 2.0
+	ID      *int64  `json:"id,omitempty"` // Request ID (null for notifications)
+	Method  string  `json:"method"`       // Method name to call
+	Params  []param `json:"params"`       // Array of parameters
 }
 
 // respError represents a JSON-RPC 2.0 error object
@@ -88,10 +88,10 @@ func (e *respError) Error() string {
 
 // response represents a JSON-RPC 2.0 response structure
 type response struct {
-	Jsonrpc string      `json:"jsonrpc"`            // Always "2.0" for JSON-RPC 2.0
-	Result  interface{} `json:"result,omitempty"`   // Method result (omitted on error)
-	ID      int64       `json:"id"`                // Matches the request ID
-	Error   *respError  `json:"error,omitempty"`   // Error object (omitted on success)
+	Jsonrpc string      `json:"jsonrpc"`          // Always "2.0" for JSON-RPC 2.0
+	Result  interface{} `json:"result,omitempty"` // Method result (omitted on error)
+	ID      int64       `json:"id"`               // Matches the request ID
+	Error   *respError  `json:"error,omitempty"`  // Error object (omitted on success)
 }
 
 // ServeHTTP implements http.Handler interface - handles incoming JSON-RPC requests
@@ -154,7 +154,7 @@ func (s *RPCServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if err != nil {
 			// Set error in response if method returned an error
 			resp.Error = &respError{
-				Code:    1,                    // Custom error code
+				Code:    1,                   // Custom error code
 				Message: err.(error).Error(), // Error message
 			}
 		}
@@ -172,18 +172,18 @@ func (s *RPCServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 // rpcError sends a JSON-RPC 2.0 error response
 func (s *RPCServer) rpcError(w http.ResponseWriter, req *request, code int, err error) {
-	w.WriteHeader(500)    // Set HTTP status to 500 for RPC errors
-	if req.ID == nil {    // Don't send response for notifications
+	w.WriteHeader(500) // Set HTTP status to 500 for RPC errors
+	if req.ID == nil { // Don't send response for notifications
 		return
 	}
 
 	// Build error response
 	resp := response{
-		Jsonrpc: "2.0",      // JSON-RPC version
-		ID:      *req.ID,    // Match request ID
-		Error: &respError{   // Error object
-			Code:    code,           // JSON-RPC error code
-			Message: err.Error(),   // Error message
+		Jsonrpc: "2.0",   // JSON-RPC version
+		ID:      *req.ID, // Match request ID
+		Error: &respError{ // Error object
+			Code:    code,        // JSON-RPC error code
+			Message: err.Error(), // Error message
 		},
 	}
 
@@ -221,44 +221,55 @@ func (s *RPCServer) Register(namespace string, r interface{}) {
 		valOut, errOut, _ := processFuncOut(funcType)
 		// Register this method in the server's method registry
 		s.methods[namespace+"."+method.Name] = rpcHandler{
-			paramReceivers: recvs,        // Parameter types
-			nParams:        ins,          // Parameter count
+			paramReceivers: recvs, // Parameter types
+			nParams:        ins,   // Parameter count
 
-			handlerFunc: method.Func,     // The actual method to call
-			receiver:    val,            // The object instance
+			handlerFunc: method.Func, // The actual method to call
+			receiver:    val,         // The object instance
 
-			hasCtx: hasCtx,              // Whether context is expected
+			hasCtx: hasCtx, // Whether context is expected
 
-			errOut: errOut,              // Error return index
-			valOut: valOut,              // Value return index
+			errOut: errOut, // Error return index
+			valOut: valOut, // Value return index
 		}
 	}
 }
 
+// processFuncOut analyzes a method's return signature
+// Returns: (valueReturnIndex, errorReturnIndex, totalReturns)
 func processFuncOut(funcType reflect.Type) (valOut int, errOut int, n int) {
+	// Initialize indices as "not found"
 	errOut = -1
 	valOut = -1
+	// Get total number of return values
 	n = funcType.NumOut()
 
+	// Analyze return signature based on count
 	switch n {
 	case 0:
+		// Method returns nothing (e.g., notifications)
 	case 1:
+		// Method returns either a value OR an error
 		if funcType.Out(0) == errorType {
-			errOut = 0
+			errOut = 0 // Single error return
 		} else {
-			valOut = 0
+			valOut = 0 // Single value return
 		}
 	case 2:
+		// Method returns (value, error) - standard Go pattern
 		valOut = 0
 		errOut = 1
+		// Validate that second return is actually an error
 		if funcType.Out(1) != errorType {
 			panic("expected error as second return value")
 		}
 	default:
+		// More than 2 returns not supported
 		panic("too many error values")
 	}
 
 	return
 }
 
+// Compile-time check that respError implements error interface
 var _ error = &respError{}
