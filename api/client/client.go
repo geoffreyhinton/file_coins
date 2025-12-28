@@ -1,10 +1,8 @@
 package client
 
-import (
-	"github.com/geoffreyhinton/file_coins/api"
-	"github.com/geoffreyhinton/file_coins/rpclib"
-)
+import "github.com/geoffreyhinton/file_coins/api"
 
+// NewRPC creates a new http jsonrpc client.
 func NewRPC(addr string) api.API {
 	var res api.Struct
 	rpclib.NewClient(addr, "Filecoin", &res.Internal)

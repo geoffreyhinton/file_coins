@@ -13,12 +13,12 @@ type Struct struct {
 	}
 }
 
+// ID implements API.ID
 func (c *Struct) ID(ctx context.Context) (peer.ID, error) {
 	return c.Internal.ID(ctx)
 }
 
+// Version implements API.Version
 func (c *Struct) Version(ctx context.Context) (Version, error) {
 	return c.Internal.Version(ctx)
 }
-
-var _ API = &Struct{}
